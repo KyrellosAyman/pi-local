@@ -12,6 +12,8 @@ const message = "The recent checks returned the same evidence. Change the verifi
 const failureMessage = "The same diagnostic recurred across attempts. Verify the actual deliverable in its required representation against an independent reference, and change the verification method before retrying. If the stage is blocked, preserve partial files and report the missing evidence.";
 const scriptRecovery = "Use write to save a standalone script and run_script to run it by itself. Keep source fixture data in a separate file. Verify the actual deliverable against an independent reference before retrying the failed check.";
 const inputShapeRecovery = "Compare the caller's input shape with the function's declared contract. Reproduce the failure with the smallest input, and rerun its earlier checks if you change the function.";
+const writeRecovery = "Check the current file, then use smaller complete write or edit calls. Preserve verified bytes and read back each change before recording the checkpoint.";
+const fileWriteTools = new Set(["write", "edit"]);
 const inlineScript = /(?:^|[;\s])(?:node|python)(?:\.exe)?\s+(?:-e|-c|--eval)(?:\s|$)/i;
 const fingerprint = (value) => createHash("sha256").update(value).digest("hex");
 
@@ -48,17 +50,19 @@ export function registerStallRecovery(pi, currentStage, pauseJob) {
 		const index = history === messages ? visible : history.findLastIndex(isTurn);
 		const turn = history[index];
 		if (turn?.role !== "assistant" || turn.stopReason !== "length") return;
-		const refused = new Set(turn.content.filter((part) =>
-			part.type === "toolCall" && ["write", "edit"].includes(part.name)).map((part) => part.id));
-		if (!refused.size) return;
-		const isRefusal = (entry) => entry.role === "toolResult" && entry.isError && refused.has(entry.toolCallId) &&
-			entry.content.some((part) => part.type === "text" && part.text.includes("was not executed: the response hit the output token limit"));
+		const fileCalls = new Map(turn.content.filter((part) =>
+			part.type === "toolCall" && fileWriteTools.has(part.name)).map((part) => [part.id, part.name]));
+		if (!fileCalls.size) return;
+		const isRefusal = (entry) => entry.role === "toolResult" && entry.isError &&
+			fileCalls.get(entry.toolCallId) === entry.toolName && fileCalls.has(entry.toolCallId) &&
+			entry.content.some((part) => part.type === "text" &&
+				part.text.includes("was not executed: the response hit the output token limit"));
 		if (!history.slice(index + 1).some(isRefusal)) return;
-		const text = "Check the current file, then use smaller complete write or edit calls. Preserve verified bytes and read back each change before recording the checkpoint.";
 		if (messages.some(isRefusal)) return { messages: messages.map((entry) => isRefusal(entry)
-			? { ...entry, content: [...entry.content, { type: "text", text }] } : entry) };
+			? { ...entry, content: [...entry.content, { type: "text", text: writeRecovery }] } : entry) };
 		if (summary >= 0) return { messages: messages.map((entry, at) => at === summary
-			? { ...entry, summary: entry.summary + "\n\nThe latest oversized file tool call was not executed. " + text } : entry) };
+			? { ...entry, summary: entry.summary + "\n\nThe latest oversized file tool call was not executed. " + writeRecovery }
+			: entry) };
 	});
 	pi.on("before_provider_request", ({ payload }) => {
 		const review = reviews.get(currentStage());
@@ -164,7 +168,7 @@ export function registerStallRecovery(pi, currentStage, pauseJob) {
 			return { content: [...content, { type: "text", text: guidance }],
 				structuredContent: previous ? undefined : event.structuredContent, details: { ...event.details, stallRecovery: guidance } };
 		}
-		if (!event.isError && ["write", "edit"].includes(event.toolName)) revision += 1;
+		if (!event.isError && fileWriteTools.has(event.toolName)) revision += 1;
 		if (!checkTools.has(event.toolName) || event.content.some((part) => part.type !== "text")) return;
 		const output = event.content.map((part) => part.text.trim()).join("\n");
 		if (!output || output.startsWith("Repeated check refused.")) return;
@@ -193,8 +197,10 @@ export function registerStallRecovery(pi, currentStage, pauseJob) {
 			parserFailure || repeatsCompound ? scriptRecovery : repeatsFailure ? failureMessage : message;
 		pi.appendEntry("gui-stall", { stage: currentStage(), tool: event.toolName,
 			toolCallId: event.toolCallId, action: "change_approach", repeatedDiagnostic: repeatsFailure || undefined });
+		const details = { ...event.details, stallRecovery: guidance };
+		if (event.parentToolCallId && !event.isError) return { details };
 		return { content: [...event.content, { type: "text", text: guidance }],
-			structuredContent: event.structuredContent, details: { ...event.details, stallRecovery: guidance } };
+			structuredContent: event.structuredContent, details };
 	});
 	return (reason) => {
 		const review = reviews.get(currentStage());

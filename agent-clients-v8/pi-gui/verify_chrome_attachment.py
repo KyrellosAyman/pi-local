@@ -1,6 +1,12 @@
 """Exercise the Chrome page proof without a desktop or a model."""
 from copy import deepcopy
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+import pi_backend as backend
 from chrome_attachment import ChromeAttachment, active_page
 
 ORIGIN = 'https://chatgpt.com'
@@ -44,7 +50,41 @@ class FixtureDriver:
         return {'content': [{'type': 'text', 'text': 'fixture dispatched'}]}
 
 
+def verify_launch_scope():
+    with TemporaryDirectory(prefix='pi-chrome-registration-') as directory:
+        base = Path(directory)
+        driver = base / 'fixture-driver.exe'
+        driver.touch()
+        state = base / 'state'
+        runtime = {'path_entries': [], 'python': 'fixture-python.exe'}
+        scope = {'PI_CHROME_ORIGIN': 'https://EXAMPLE.ORG/', 'PI_CHROME_WINDOW': '00234'}
+        with (patch.object(backend, 'desktop_driver', return_value=driver),
+              patch.object(backend, 'runtime_config', return_value=runtime),
+              patch('pi_runtime.runtime_config', return_value=runtime), patch.dict(os.environ, scope)):
+            def registration(profile, **options):
+                backend.prepare(state, 'fixture', **options)
+                config = (state / profile / 'mcp.json').read_text(encoding='utf-8')
+                return json.loads(config)['mcpServers']
+
+            normal = registration('profile')
+            expected = {'PI_CHROME_ORIGIN': 'https://example.org', 'PI_CHROME_WINDOW': '234'}
+            assert all(normal['chrome']['env'][key] == value for key, value in expected.items())
+            assert normal['windows']['env'] == {'CUA_DRIVER_RS_TELEMETRY_ENABLED': '0'}
+            isolated = registration('browser-profile', browser_only=True)
+            assert isolated['windows']['env'] == normal['chrome']['env']
+            calibration = registration('calibration-profile', calibration=True)
+            assert calibration['chrome']['env']['PI_CHROME_ORIGIN'] == ORIGIN
+            with patch.dict(os.environ, {'PI_CHROME_ORIGIN': 'https://example.org/private'}):
+                refuses(lambda: backend.prepare(state, 'fixture'), 'identify one website origin')
+            with patch.dict(os.environ, {'PI_CHROME_WINDOW': '0'}):
+                refuses(lambda: backend.prepare(state, 'fixture'), 'positive window ID')
+            for name in scope:
+                os.environ.pop(name)
+            assert registration('profile')['chrome']['env'] == normal['windows']['env']
+
+
 if __name__ == '__main__':
+    verify_launch_scope()
     driver = FixtureDriver()
     chrome = ChromeAttachment(driver, ORIGIN, 456)
     refuses(lambda: chrome.read(target_window=789), 'approved Chrome window')

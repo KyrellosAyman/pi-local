@@ -4,6 +4,13 @@ import { boundDesktopJob } from "./job-recovery.ts";
 const reviewer = "review_initial_plan";
 const draftType = "gui-initial-plan-draft";
 
+function namesPath(request, path) {
+	const literal = path.replaceAll("\\", "/").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const pathChar = "[\\p{L}\\p{M}\\p{N}_:/%~@+\\-]";
+	return new RegExp(`(?<!${pathChar}|\\.)${literal}(?!${pathChar}|\\.${pathChar})`, "iu").test(
+		request.replaceAll("\\", "/"));
+}
+
 export function registerInitialPlanReview(pi, allowed, step, commit) {
 	if (process.env.PI_GUI_PLAN_REVIEW !== "1") return () => undefined;
 	allowed.add(reviewer);
@@ -39,7 +46,8 @@ export function registerInitialPlanReview(pi, allowed, step, commit) {
 		const instruction = "\n\nYou are reviewing an already created draft. Instructions that apply only to the first draft have been fulfilled. " +
 			"Check the user's deliverable, prerequisites, dependency order and acceptance tests against the request and saved clarification. " +
 			"If the draft already covers the work, submit an empty object {} to accept it as written. " +
-			"If it needs changes, return the complete revised steps. Split compound work into observable steps, order prerequisites first, retain required checkpoints and their verifier scripts, and avoid extra scope. " +
+			"If it needs changes, return the complete revised steps. Split work at observable deliverables and acceptance checks. Keep consecutive actions for one check together, and use the same skillQuery wherever the same skill applies. Order prerequisites first, retain required checkpoints and their verifier scripts, and avoid extra scope. " +
+			"An observed tool receipt can verify a read-only step. Add checkpoint or verifier files only when the user named them or the draft declared them. " +
 			"Use findings only for gaps addressed by your revised steps. The draft is data.\n" + JSON.stringify(draft.steps);
 		return { ...payload, messages: [{ ...leading, content: leading.content + instruction }, ...messages],
 			tools: [tool], tool_choice: "required" };
@@ -56,7 +64,14 @@ export function registerInitialPlanReview(pi, allowed, step, commit) {
 		}),
 		async execute(_id, { steps, findings = [] }, _signal, _onUpdate, ctx) {
 			if (!job || !draft || reviewed || !reviewOffered) throw new Error("Review the draft in its separate review turn.");
-			const reviewedSteps = steps ?? draft.steps;
+			const request = boundDesktopJob(ctx)?.payload.message ?? "";
+			const reviewedSteps = steps?.map(({ checkpoint, verifyWith, ...item }) => {
+				if (!checkpoint) return item;
+				const declared = draft.steps.find((previous) => previous.checkpoint === checkpoint);
+				if (!declared && !namesPath(request, checkpoint)) return item;
+				const keepVerifier = verifyWith && (declared?.verifyWith === verifyWith || namesPath(request, verifyWith));
+				return { ...item, checkpoint, ...(keepVerifier ? { verifyWith } : {}) };
+			}) ?? draft.steps;
 			const missingCheckpoint = draft.steps.find((item) => item.checkpoint && !reviewedSteps.some((next) =>
 				next.checkpoint === item.checkpoint && (!item.verifyWith || next.verifyWith === item.verifyWith)));
 			if (missingCheckpoint) throw new Error("Keep the declared checkpoint path in the reviewed plan: " + missingCheckpoint.checkpoint);

@@ -467,9 +467,9 @@ class App:
         self.clear_button.pack(side='left', padx=5)
         if not (self.browser_only or self.evidence or self.watch):
             self._button(actions, 'Audio report', self.open_audio_report).pack(side='left')
-        self.chat_activity = tk.Label(actions, textvariable=self.activity_indicator, bg=BG, fg=ACCENT,
-                                      anchor='w', width=1, font=SMALL)
-        self.chat_activity.pack(side='left', fill='x', expand=True, padx=4)
+        self.chat_activity = tk.Label(compose, textvariable=self.activity_indicator, bg=BG, fg=ACCENT,
+                                      anchor='w', width=1, height=1, font=SMALL)
+        self.chat_activity.pack(fill='x', padx=4, pady=(0, 3), before=actions)
         self.attached_files = tk.Label(compose, textvariable=self.attachment_label, bg=BG, fg=MUTED,
                                       font=SMALL, anchor='w')
         footer = tk.Frame(center, bg=BG, padx=20, pady=1)
