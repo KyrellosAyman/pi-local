@@ -87,7 +87,7 @@ export default function agentTools(pi) {
 	let planReason;
 	// Fingerprint the actual output before the workflow attaches a unique receipt number.
 	const recordReview = registerStallRecovery(pi, () => previousSteps.find((item) => item.status === "in_progress")?.id,
-		(note) => pauseJob?.(note));
+		(note) => recovery?.pause(note));
 	const workflow = registerSkillWorkflow(pi);
 	const downloads = process.env.PI_IMAGE_DOWNLOADS;
 	const output = process.env.PI_IMAGE_OUTPUT;
@@ -121,7 +121,7 @@ export default function agentTools(pi) {
 			event.input.timeout = POWERSHELL_TIMEOUT_SECONDS;
 		}
 	});
-	const pauseJob = registerJobRecovery(pi);
+	const recovery = registerJobRecovery(pi);
 
 	function checkPlan(steps) {
 		const ids = new Set(steps.map((item) => item.id));
@@ -153,6 +153,8 @@ export default function agentTools(pi) {
 				prior.title !== step.title || prior.skillQuery !== step.skillQuery) return false;
 			return retainedAudioForStep(ctx, step.title, prior.title);
 		});
+		const withProofs = (steps) => steps.map((item) => item.status === "completed" && verified.has(item.id)
+			? { ...item, checkpointProof: verified.get(item.id) } : item);
 		const plan = workflow.setPlan(updatedSteps.map(({ id, title, skillQuery, status, checkpoint, verifyWith }) => {
 			const previous = previousSteps.find((item) => item.id === id);
 			if (checkpoint && previous?.checkpoint && checkpoint !== previous.checkpoint) {
@@ -167,15 +169,14 @@ export default function agentTools(pi) {
 			if (status === "completed" && path) verified.set(id, verifier
 				? checkedCompletion(ctx, { id, checkpoint: path, verifyWith: verifier }) : verifyStageCheckpoint(ctx.cwd, path));
 			return { id, title, skillQuery, status, ...(path ? { checkpoint: path } : {}), ...(verifier ? { verifyWith: verifier } : {}) };
-		}), measured, scopedAudio);
+		}), measured, scopedAudio, (steps) => recovery?.validatePlan(withProofs(steps), ctx));
 		const note = plan.reopened ? "Pi kept " + plan.reopened + " in progress" +
 			(plan.routing ? " because it still needed a skill route." : " for final verification.") : "";
 		if (reason && !note) {
 			planReason = reason;
 			recordReview(reason);
 		}
-		previousSteps = plan.steps.map((item) => item.status === "completed" && verified.has(item.id)
-			? { ...item, checkpointProof: verified.get(item.id) } : item);
+		previousSteps = withProofs(plan.steps);
 		planned = true;
 		const details = { steps: previousSteps, reason: note || planReason, awaitingSkill: plan.routing, reopenedStep: plan.reopened,
 			updatedAt: new Date().toISOString(), ...(initialReview ? { initialReview } : {}) };

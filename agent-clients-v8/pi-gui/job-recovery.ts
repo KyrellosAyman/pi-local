@@ -33,7 +33,7 @@ type Checkpoint = { id: string; session: string; workspace: string; phase: Phase
 	completed: (Call & { status: Status })[]; recovered: number; updated_at: string; plan?: Plan; next?: Step; note?: string;
 	wideRequested?: WideRequest };
 type Run = { job: Job; checkpoint: Checkpoint; resumed: boolean; guarded?: Checkpoint["completed"];
-	sealedPaths?: Set<string> };
+	sealedPaths?: Set<string>; checkpointReadback?: string };
 
 function samePreimage(before: Preimage, current: Preimage | undefined) {
 	return before === null ? current === null : current?.digest === before.digest && current.revision === before.revision;
@@ -429,6 +429,16 @@ export function registerJobRecovery(pi: ExtensionAPI) {
 	const stopped = (job: Job) => existsSync(join(directory, job.id + ".stop"));
 	const blocked = (reason: string) => ({ block: true, reason });
 
+	function readbackPlan(run: Run, plan: Plan, ctx: ExtensionContext) {
+		try {
+			return completedCheckpointPaths(run.job.workspace, plan, run.job.id, ctx.sessionManager.getBranch());
+		} catch (error) {
+			const note = (error as Error).message + " Restore the exact checkpoint or use update_plan to reopen its stage with the same ID and checkpoint path.";
+			run.checkpointReadback = note;
+			throw new Error(note, { cause: error });
+		}
+	}
+
 	pi.on("session_start", (_event, ctx) => {
 		active = queued = undefined;
 		fault = undefined;
@@ -472,6 +482,7 @@ export function registerJobRecovery(pi: ExtensionAPI) {
 		if (!active) return;
 		if (stopped(active.job)) return blocked("Pi was stopped for this job.");
 		if (active.checkpoint.phase !== "running") return blocked("Pi recovery requires review before running another tool.");
+		if (active.checkpointReadback) return blocked(active.checkpointReadback);
 		const args = event.input as Record<string, unknown>;
 		const input = inputHash(args);
 		const target = (event.toolName === "write" || event.toolName === "edit") && typeof args.path === "string"
@@ -512,9 +523,15 @@ export function registerJobRecovery(pi: ExtensionAPI) {
 				if ((event.details as { reviewPending?: boolean })?.reviewPending) return;
 				const plan = planFrom(event.details);
 				if (plan) {
-					const sealedPaths = completedCheckpointPaths(active.job.workspace, plan, active.job.id, ctx.sessionManager.getBranch());
+					let sealedPaths;
+					try {
+						sealedPaths = readbackPlan(active, plan, ctx);
+					} catch (error) {
+						return { isError: true, content: [{ type: "text", text: (error as Error).message }], details: {} };
+					}
 					save(active, { plan });
 					active.sealedPaths = sealedPaths;
+					active.checkpointReadback = undefined;
 				}
 				return;
 			}
@@ -537,8 +554,9 @@ export function registerJobRecovery(pi: ExtensionAPI) {
 		if (stopped(run.job)) return save(run, { phase: "stopped", note: "Stopped by the user." });
 		// Stdin EOF also aborts Pi when the GUI crashes. Only the durable Stop marker means user cancellation.
 		if (event.aborted || run.checkpoint.phase !== "running") return;
-		if (fault || run.checkpoint.pending.length) {
-			return save(run, { phase: "needs_review", note: fault ? "Recovery checkpoint error: " + fault
+		const checkpointError = fault ?? run.checkpointReadback;
+		if (checkpointError || run.checkpoint.pending.length) {
+			return save(run, { phase: "needs_review", note: checkpointError ? "Recovery checkpoint error: " + checkpointError
 				: "One or more tools have no confirmed outcome. Review the recorded calls before repeating them." });
 		}
 		const branch = ctx.sessionManager.getBranch();
@@ -575,7 +593,7 @@ export function registerJobRecovery(pi: ExtensionAPI) {
 	pi.on("session_before_compact", (event, ctx) => {
 		const run = active;
 		if (process.env.PI_GUI_AUTO_CONTEXT !== "1" || ctx.model?.contextWindow !== 64000 || !run ||
-			run.job.allow_wide_context === false || fault ||
+			run.job.allow_wide_context === false || fault || run.checkpointReadback ||
 			run.checkpoint.phase !== "running" || run.checkpoint.wideRequested || run.checkpoint.pending.length ||
 			stopped(run.job) || event.reason === "manual") return;
 		const recent = event.branchEntries.findLast((entry) => entry.type === "message" && entry.message.role === "assistant");
@@ -666,9 +684,14 @@ export function registerJobRecovery(pi: ExtensionAPI) {
 				{ triggerTurn: true });
 		},
 	});
-	return (note: string) => {
-		if (active?.checkpoint.phase === "running" && !stopped(active.job)) {
-			save(active, { phase: "needs_review", note });
-		}
+	return {
+		pause(note: string) {
+			if (active?.checkpoint.phase === "running" && !stopped(active.job)) {
+				save(active, { phase: "needs_review", note });
+			}
+		},
+		validatePlan(steps: Step[], ctx: ExtensionContext) {
+			if (active) readbackPlan(active, { steps }, ctx);
+		},
 	};
 }

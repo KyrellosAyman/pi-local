@@ -39,6 +39,8 @@ Run these from the repository root after installing the desktop dependencies.
 & .\.venv\Scripts\python.exe -B -m unittest discover -s scripts -p test_prepare_assets.py
 & .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_gui.py
 & .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_job_recovery.py
+& .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_checkpoint_reopen.py
+& .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_checkpoint_reopen.py --leave-held
 & .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_prompt_clarification.py
 & .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_initial_plan_review.py
 & .\.venv\Scripts\python.exe -B .\agent-clients-v8\pi-gui\verify_initial_plan_review.py --accept
@@ -62,6 +64,8 @@ The desktop checks exercise the **Shared model speed** meter during idle, active
 ### Verify checkpoints and script receipts
 
 For a stage that declares a checkpoint, keep the completed outputs listed under `finished_files` in its checkpoint JSON, with `path` and `sha256` on each entry. Pi refuses direct writes and edits to those paths while their owning stage remains completed. It checks the saved digests on resume and settlement. Write a separate revision or explicitly reopen the step for a planned change.
+
+If a completed checkpoint fails readback during a plan update, Pi keeps the last saved plan and pauses unrelated effects. During the same active turn, an explicit plan update can reopen the stage with its existing ID and checkpoint path. After restoring the workspace files, verify the checkpoint again before completing that stage. An unresolved checkpoint settles in Needs review. The checkpoint reopen fixture moves a verified manifest with a local script and covers both the repaired and unresolved paths.
 
 For a desktop step that needs an executable check, put the checkpoint path and `verifyWith` script path in the reviewed plan. You can also tell Pi, “In the Pi plan, require the checkpoint proof.json and the verifier script verify.py.” Pi binds that explicitly named pair before plan review and keeps the job open for review if the plan or check is missing. Keep the script inside the workspace and pass the exact checkpoint path as its sole argument in a direct `run_script` call. The script should exit nonzero if its check fails and leave the checkpoint and its files unchanged. Pi binds a successful run to the current job and file revisions, and shows the verification status in the plan. A script run establishes the checks that script performed. Review its assertions against the intended result.
 
@@ -128,8 +132,8 @@ Install [the paper requirements](../research/requirements.txt) in the same virtu
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install -r .\research\requirements.txt
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.9
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.9 --check
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.10
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.10 --check
 ```
 
-This checkout contains the [editable report](../research/PAPER.md) and the [0.1.9 PDF](../research/pi-local-v0.1.9.pdf). The [release history](releasing.md#release-history) links to the previous papers.
+This checkout contains the [editable report](../research/PAPER.md) and the [0.1.10 PDF](../research/pi-local-v0.1.10.pdf). The [release history](releasing.md#release-history) links to the previous papers.

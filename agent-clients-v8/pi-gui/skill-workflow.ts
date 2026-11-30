@@ -30,7 +30,10 @@ const standards = (text) => [...new Set([...text.matchAll(/\b(RFC|ISO(?:\/IEC)?|
 export function registerSkillWorkflow(pi) {
 	const root = process.env.PI_SKILL_STORE;
 	const allowed = new Set();
-	if (!root) return { allowed, setPlan: (steps) => ({ steps }) };
+	if (!root) return { allowed, setPlan: (steps, _retainedAudio, _scopedAudio, validate) => {
+		validate?.(steps);
+		return { steps };
+	} };
 	const bundle = process.env.PI_SKILL_BUNDLE;
 	const shared = JSON.parse(process.env.PI_SKILL_SHARED ?? "[]");
 	const roots = [[root, "Pi library"], [bundle, "Built-in"], ...shared.map((dir) => [dir, "Shared library"])];
@@ -58,7 +61,7 @@ export function registerSkillWorkflow(pi) {
 		draftSkills: [...drafts.keys()], referenceText: includeReference ? active?.body : undefined,
 	}) + "\n</pi_skill_state>";
 
-	function setPlan(steps, hasRetainedAudio, scopedAudio = false) {
+	function setPlan(steps, hasRetainedAudio, scopedAudio = false, validate) {
 		const carried = new Set();
 		const current = stage && steps.findIndex((step) => step.id === stage.id);
 		if (hasRetainedAudio && active?.name === mediaSkill && current >= 0) {
@@ -92,6 +95,7 @@ export function registerSkillWorkflow(pi) {
 		if (!requiredStandards.every((reference) => scope.includes(reference))) {
 			throw new Error("Include the explicitly requested standards in the relevant steps' skillQuery: " + requiredStandards.join(", "));
 		}
+		validate?.(steps);
 		for (const step of carried) routed.set(step.id, step.skillQuery);
 		if (next && (next.id !== stage?.id || next.skillQuery !== stage.skillQuery)) {
 			if (active && keepsSkill(active.name, stage?.skillQuery, next.skillQuery)) routed.set(next.id, next.skillQuery);
