@@ -3,7 +3,7 @@
 
 **KyrellosAyman**
 
-Technical report • Version 0.1.9 • 30 November 2026
+Technical report • Version 0.1.10 • 30 November 2026
 
 ### Abstract
 
@@ -36,6 +36,8 @@ Pi records a durable admission tied to a workspace, original user message, sessi
 Recovery reopens the same session and reconciles pending calls against the transcript and workspace. Confirmed writes should not run again. An interrupted write requires distinguishing bytes that were applied, a demonstrably unchanged preimage, and an uncertain effect. On Windows, a reader that denied delete sharing could transiently block a checkpoint replacement. Shared-delete observations and a bounded rename retry resolved the reproduced transient case while preserving the prior checkpoint on a persistent error.
 
 The released checkpoint code verifies declared digests at stage closure, recovery, and settlement. It refuses direct writes and edits to completed checkpoint files while their stages remain closed. A changed checkpoint pauses recovery before a provider request. The pinned RPC restart fixture preserved one original prompt and an exact tool result, blocked an edit to a completed artifact, and finished the next output. A separate fixture detected out-of-band drift at settlement. During S01, the model twice retried a plan update that omitted an already completed row. Pi now carries that row and its proof forward. The restart fixture reproduced the failed revision and verified the corrected plan in the GUI and saved checkpoint. Qualification across the full productive continuity run remains open.
+
+During a later Android workload, a script moved a verified manifest. Plan readback then blocked 43 subsequent effects before settlement in Needs review. Pi Local 0.1.10 checks readback before recording the proposed plan and allows an explicit reopen of the affected stage. The visible pinned-RPC fixture reproduced the original stall and then completed both exact fixture outputs with the repair. The unresolved control still settled in Needs review. A separate fix preserves event polling when a tool produces a non-object argument value. [13]
 
 ### 2.3 Tool routing, rendering, and media
 
@@ -232,3 +234,5 @@ Pi has demonstrated a standalone local model lifecycle, exact elapsed archive re
 [11] Dragonked2 and contributors. 2026. [AlphaCode v1.1.19 source](https://github.com/dragonked2/alphacode/tree/3d240a9417454de91911ee2da723a94aa1782cb9). KyrellosAyman. 2026. [v0.1.8 desktop verification results and fixture](https://github.com/KyrellosAyman/pi-local/blob/v0.1.8/research/evidence/2026-11-23-verification.md).
 
 [12] KyrellosAyman. 2026. [v0.1.9 desktop follow-up results and conditions](https://github.com/KyrellosAyman/pi-local/blob/v0.1.9/research/evidence/2026-11-30-desktop-follow-up.md).
+
+[13] KyrellosAyman. 2026. [v0.1.10 checkpoint, rendering, and trial outcomes](https://github.com/KyrellosAyman/pi-local/blob/v0.1.10/research/evidence/2026-11-30-checkpoint-readback.md).

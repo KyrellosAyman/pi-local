@@ -146,6 +146,14 @@ def format_audio_evidence(filename, result):
     return '\n'.join(lines)
 
 
+def tool_argument_fields(value):
+    if isinstance(value, dict):
+        return value
+    if value is None:
+        return {}
+    return {'arguments': value}
+
+
 class App:
     def __init__(self, root, server, workspace, state, watch=None, browser_only=False, evidence=None,
                  recover_jobs=False, allow_wide_context=False, latency_trace=None, exit_after_job=False):
@@ -1135,6 +1143,7 @@ class App:
     def _chat_tool_call(self, key, name, args):
         if key in self.tool_cards:
             return
+        args = tool_argument_fields(args)
         label = self._tool_label(name)
         target = args.get('path') or args.get('name') or args.get('query') or args.get('command')
         if isinstance(target, str) and target.strip():
@@ -1233,7 +1242,7 @@ class App:
             return
         name = e.get('toolName', 'Tool').removeprefix('mcp__windows__').removeprefix('mcp__chrome__')
         if e['type'] == 'tool_execution_start':
-            args = e.get('args') or {}
+            args = tool_argument_fields(e.get('args'))
             self.running_tools.add(key)
             self._chat_tool_call(key, name, args)
             self.root.after(400, self._show_running_tool, key, self.tool_cards[key])

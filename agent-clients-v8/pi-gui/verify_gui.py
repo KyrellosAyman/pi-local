@@ -248,6 +248,17 @@ try:
   checks['burst_tool_updates_show_latest_snapshot']='superseded partial' not in ui.chat.get('1.0','end')
   ui._tool({**sample,'type':'tool_execution_end','result':{'content':[{'type':'text','text':'first\nsecond'}]}})
   checks['finished_tool_collapses_in_place']='\nfirst\n' not in visible() and visible().count('   ·   Done')==1
+  invalid={'toolCallId':'invalid-arguments','toolName':'write'}
+  raw_args='The tool received a string where named fields were expected.'
+  ui.queue.put({**invalid,'type':'tool_execution_start','args':raw_args})
+  wait_for(lambda:'invalid-arguments' in ui.tool_cards)
+  ui.queue.put({**invalid,'type':'tool_execution_end','isError':True,
+                'result':{'content':[{'type':'text','text':'Expected named arguments.'}]}})
+  wait_for(lambda:ui.tool_cards['invalid-arguments']['state']=='failed')
+  checks['invalid_tool_argument_card_preserves_original_text']=raw_args in ui.tool_cards['invalid-arguments']['request']
+  checks['event_poll_survives_invalid_tool_arguments']='Expected named arguments.' in ui.tool_cards['invalid-arguments']['output']
+  ui._chat_tool_call('historical-arguments','write',['old path',42])
+  checks['historical_tool_card_can_render_nonobject_arguments']='old path' in ui.tool_cards['historical-arguments']['request']
   ui._event({'type':'compaction_start','_received_ns':time.perf_counter_ns()})
   checks['compaction_start_status']=ui.status.get()=='Compacting context'
   failure='Auto-compaction failed: Summarization failed: generation hit the token cap and the summary is incomplete'
