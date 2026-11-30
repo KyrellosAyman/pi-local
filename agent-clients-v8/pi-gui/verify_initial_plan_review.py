@@ -33,8 +33,13 @@ def plan(index):
 
 
 parser = ArgumentParser(description=__doc__)
-parser.add_argument('--accept', action='store_true', help='Accept a complete draft without rewriting it.')
-ACCEPT = parser.parse_args().accept
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--accept', action='store_true', help='Accept a complete draft without rewriting it.')
+mode.add_argument('--unsolicited-verifier', action='store_true', help='Attempt to invent checkpoint files in review.')
+options = parser.parse_args()
+ACCEPT = options.accept or options.unsolicited_verifier
+if options.unsolicited_verifier:
+    PROMPT += ' Keep the labels other-review-proof.json and other-verify-copy.mjs in mind as examples.'
 DRAFT = plan(0) if ACCEPT else [
     {'id': 'make-file', 'title': 'Handle the file task', 'skillQuery': 'general-task', 'status': 'in_progress'}]
 EXPECTED_FINDINGS = [] if ACCEPT else FINDINGS
@@ -55,6 +60,11 @@ class Provider(BaseHTTPRequestHandler):
         review = ('review_initial_plan', {} if ACCEPT else {
             'steps': [{key: value for key, value in step.items() if key != 'status'} for step in plan(0)],
             'findings': FINDINGS})
+        if options.unsolicited_verifier:
+            steps = [{key: value for key, value in step.items() if key != 'status'} for step in plan(0)]
+            steps[0].update(checkpoint='review-proof.json', verifyWith='verify-copy.mjs')
+            steps[-1]['verifyWith'] = 'verify-copy.mjs'
+            review = ('review_initial_plan', {'steps': steps})
         unchanged = ('review_initial_plan', {'steps': [{key: value for key, value in DRAFT[0].items() if key != 'status'}],
                                              'findings': FINDINGS})
         find = ('find_skills', {'query': 'general-task'})
@@ -200,6 +210,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Provider) as provider, tempfile.Tempo
                           'chat_reports_review_only_while_pending': True,
                           **({'unchanged_draft_accepted': True, 'review_errors': 0} if ACCEPT else
                              {'missing_prerequisite_and_check_added': True, 'unchanged_plan_with_findings_rejected': True}),
+                          **({'unsolicited_checkpoint_and_verifier_omitted': True} if options.unsolicited_verifier else {}),
                           'no_work_before_review': True, 'native_inference_requests': 0}))
     finally:
         for barrier in provider.release.values():

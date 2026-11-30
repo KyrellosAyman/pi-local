@@ -57,7 +57,7 @@ The launcher suite reads the tracked profile example and uses temporary fixture 
 
 The clarification fixture drives actual Tk buttons and the fourth-row text field, with interruptions before an answer and after saving it. The review fixture starts with a broad draft that lacks a read and a comparison, then checks that the reviewer runs before work and that later plan updates skip it. The near-context fixture tests the loopback tokenizer call, output allowance, and smaller direct tool catalog without starting a model.
 
-The desktop checks exercise the **Shared model speed** meter during idle, active and unavailable service states. The two first-plan fixtures check that **Reviewing the initial plan** appears while a draft is pending and clears before work proceeds, including recovery on both sides of the review.
+The desktop checks exercise the **Shared model speed** meter during idle, active and unavailable service states. They measure whether **Reviewing the initial plan** fits at minimum width and whether animation preserves the chat viewport height. The first-plan fixtures check acceptance, revision, and recovery on both sides of the review. Run `verify_initial_plan_review.py --unsolicited-verifier` to check that an unrelated draft keeps its original checkpoint and rejects invented paths. The retry fixture checks that a refusal matches the original call and that guidance leaves the successful nested lookup text intact.
 
 ### Verify checkpoints and script receipts
 
@@ -104,7 +104,7 @@ Place verified audio and video components under `agent-clients-v8/pi-gui/runtime
 - From NVIDIA's [NeMo-Speech.cpp v0.3.0 release](https://github.com/NVIDIA/NeMo-Speech.cpp/releases/tag/v0.3.0), download `nemo-speech-0.3.0-windows-x86_64-vulkan.zip`, verify its release SHA-256, and copy the archive's `bin/` contents to `nemo-speech/`. Pi invokes the speech engine on the CPU.
 - Put the pinned [Parakeet Q8 GGUF](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3/blob/541d1f99c6b0c3cd0b11a95167540bb8edefd82b/parakeet-tdt-0.6b-v3.q8_0.gguf) next to these folders. Place `yamnet.onnx` and `yamnet_class_map.csv` from the [pinned YAMNet conversion](https://huggingface.co/audiomagic/yamnet-onnx/tree/f25b741c2f0bdc6d7e6db24b5fddda23347dbafd) in `yamnet/`. The label map's SHA-256 is `cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2`.
 
-For the optional Chrome workflow, open the approved page in the intended Chrome window. Pi checks that the current address and the accessible page document identify the same page before exposing its controls. To reproduce a scoped read, give Pi the approved window ID and exact control label. Ask it to read that control without a screenshot or page action. Compare the result with the control in Chrome. If Windows exposes only Chrome’s toolbar, finish your browser work and exit Chrome completely. Start Chrome with `--force-renderer-accessibility=complete` and reopen the approved page. See the [Chromium accessibility documentation](https://chromium.googlesource.com/chromium/src/+/HEAD/tools/accessibility/inspect/).
+For the optional Chrome workflow, open the approved page in the intended Chrome window. Pi checks that the current address and the accessible page document identify the same page before exposing its controls. For a scoped launch, set `PI_CHROME_ORIGIN` to the approved origin, with scheme and optional port, and `PI_CHROME_WINDOW` to the positive decimal window ID. Run `Start Pi.ps1` from the same PowerShell session. These two optional settings constrain the Chrome adapter. Remove the shell variables before a later launch with different scope. The general Windows adapter has its own registration. Ask Pi to read a known control label and compare its result to the control in the approved window. Run `verify_chrome_attachment.py` for local launch, matching-document, foreign-origin and foreign-window controls. If Windows exposes only Chrome’s toolbar, finish your browser work and exit Chrome completely. Start Chrome with `--force-renderer-accessibility=complete` and reopen the approved page. See the [Chromium accessibility documentation](https://chromium.googlesource.com/chromium/src/+/HEAD/tools/accessibility/inspect/).
 
 In Pi, select **Audio report**, choose a local recording, then set the window and optional channel. Pi displays decoded levels and their channel references, plus provisional sound labels and a speech transcript. This route uses the local media runtime directly and requires no chat model. The audio alone leaves the recording setup and speaker identities unresolved.
 
@@ -128,8 +128,8 @@ Install [the paper requirements](../research/requirements.txt) in the same virtu
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install -r .\research\requirements.txt
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.6
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.6 --check
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.9
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.9 --check
 ```
 
-This checkout contains the [editable report](../research/PAPER.md) and the [0.1.6 PDF](../research/pi-local-v0.1.6.pdf). The [release history](releasing.md#release-history) links to the previous papers.
+This checkout contains the [editable report](../research/PAPER.md) and the [0.1.9 PDF](../research/pi-local-v0.1.9.pdf). The [release history](releasing.md#release-history) links to the previous papers.

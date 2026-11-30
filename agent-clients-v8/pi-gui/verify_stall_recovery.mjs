@@ -10,6 +10,26 @@ let stage = "verify";
 const recordReview = registerStallRecovery({ on: (name, fn) => handlers.set(name, fn), appendEntry: (_, receipt) => receipts.push(receipt) }, () => stage);
 const call = handlers.get("tool_call");
 const result = handlers.get("tool_result");
+const context = handlers.get("context");
+const truncatedWrite = {
+	role: "assistant", stopReason: "length",
+	content: [{ type: "toolCall", id: "large-write", name: "write" }],
+};
+const refusedWrite = {
+	role: "toolResult", toolCallId: "large-write", toolName: "write", isError: true,
+	content: [{ type: "text", text: 'Tool call "write" was not executed: the response hit the output token limit, so its arguments may be truncated.' }],
+};
+const refusal = { messages: [truncatedWrite, refusedWrite] };
+assert.match(context(refusal).messages[1].content.at(-1).text, /smaller complete write or edit calls/);
+assert.equal(refusedWrite.content.length, 1);
+assert.equal(context({ messages: [truncatedWrite, { ...refusedWrite, toolName: "edit" }] }), undefined);
+assert.equal(context({ messages: [truncatedWrite, { ...refusedWrite, isError: false }] }), undefined);
+assert.equal(context({ messages: [...refusal.messages, { role: "user", content: "New task" }] }), undefined);
+const compacted = { role: "compactionSummary", summary: "Prior evidence." };
+const savedTurn = { sessionManager: { getBranch: () => refusal.messages.map((message) => ({ type: "message", message })) } };
+assert.match(context({ messages: [compacted] }, savedTurn).messages[0].summary,
+	/oversized file tool call was not executed.*smaller complete write or edit calls/);
+assert.equal(compacted.summary, "Prior evidence.");
 const command = { toolCallId: "check", toolName: "powershell", input: { command: "node debug.js" } };
 const stale = { ...command, isError: false, content: [{ type: "text", text: "equal: false\nfull equal: false" }] };
 const progress = { ...stale, content: [{ type: "text", text: "equal: true\nfull equal: true" }] };
@@ -160,6 +180,28 @@ assert.ok(withheld.isError && withheld.content.every((part) => part.type === "te
 recordReview("Frame 60 is the last clean hold. Check the new release on the revised clip.");
 assert.equal(call(readImage("candidate")), undefined);
 console.log("Repeated checks redirect, batched visual reviews require a progress update, and unique evidence proceeds.");
+
+stage = "nested-lookup";
+const filename = "verify_job_recovery.py";
+const lookup = { toolName: "find", toolCallId: "lookup/1", parentToolCallId: "lookup", input: { pattern: filename },
+	isError: false, content: [{ type: "text", text: filename }], details: { exact: true } };
+assert.equal(result(lookup), undefined);
+const repeat = result({ ...lookup, toolCallId: "lookup/2" });
+assert.equal((repeat.content ?? lookup.content).map((part) => part.text).join("\n"), filename);
+assert.deepEqual(repeat, { details: { exact: true, stallRecovery: repeat.details.stallRecovery } });
+assert.match(repeat.details.stallRecovery, /independent reference/);
+assert.equal(receipts.at(-1).action, "change_approach");
+assert.equal(call({ toolName: "read", input: { path: filename } }), undefined);
+for (const terminate of [false, false, true]) {
+	const refusal = call(lookup);
+	assert.ok(refusal.block);
+	assert.equal(refusal.terminate, terminate);
+}
+
+stage = "direct-lookup";
+const direct = { ...lookup, parentToolCallId: undefined };
+assert.equal(result(direct), undefined);
+assert.match(result(direct).content.at(-1).text, /independent reference/);
 
 stage = "script-input-shape";
 const badInput = { ...standalone, toolCallId: "dashboard-input", input: { path: "build_dashboard.py" } };

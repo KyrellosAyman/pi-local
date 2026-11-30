@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys, tempfile, threading, time, tkinter as tk
+from tkinter import font
 from PIL import Image
 from contextlib import ExitStack, nullcontext
 from types import SimpleNamespace
@@ -271,6 +272,18 @@ try:
    ui.attachments=[photo]
   root.deiconify()
   wait_for(lambda: root.winfo_viewable() and ui.chat.winfo_height()>1)
+  root.update_idletasks()
+  original_geometry=root.geometry()
+  minimum_width,minimum_height=root.minsize()
+  root.geometry(f'{minimum_width}x{minimum_height}')
+  root.update_idletasks()
+  status_font=font.Font(root=root,font=ui.chat_activity.cget('font'))
+  status_padding=2*ui.chat_activity.winfo_pixels(ui.chat_activity.cget('padx'))
+  measured_status=f'{app.SPINNER[0]}  {app.REVIEWING_INITIAL_PLAN}'
+  checks['minimum_width_shows_complete_initial_review_status']=(
+      ui.chat_activity.winfo_width()>=status_font.measure(measured_status)+status_padding)
+  root.geometry(original_geometry)
+  root.update_idletasks()
   idle_height=ui.chat.winfo_height()
   if browser_only:
    ui.send_button.invoke()
@@ -319,6 +332,7 @@ try:
   first_animation=ui.activity_indicator.get()
   wait_for(lambda:ui.activity_indicator.get()!=first_animation)
   checks['reasoning_and_animation_stream_before_final_answer']=bool(first_animation) and 'Fixture completed.' not in visible()
+  root.update_idletasks()
   checks['activity_animation_keeps_the_chat_viewport_height']=idle_height>1 and ui.chat.winfo_height()==idle_height
   wait_for(lambda:'"type": "host_sample"' in trace.read_text(encoding='utf-8'))
   release_reasoning.set()

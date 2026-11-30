@@ -13,6 +13,7 @@
 | 0.1.6 | Enforce configured MCP OAuth scopes and verify sign-in and refresh through the bundled launcher | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.6) |
 | 0.1.7 | Ground Pi chat listening reports in decoded audio, retain separate channel estimates, and verify timing recovery on frozen replays | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.7) |
 | 0.1.8 | Bind completion to a required script and current file revisions, preserve first-plan review under duplicate calls, and recover verified outcomes after RPC restart | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.8) |
+| 0.1.9 | Keep status text visible, scope the optional Chrome adapter, retain explicitly named plan paths, and preserve nested read results during retry guidance | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.9) |
 
 ## Update the record and publish
 

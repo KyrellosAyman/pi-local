@@ -147,14 +147,23 @@ def prepare(state, key, browser_only=False, workspace=None, calibration=False, r
         raise RuntimeError('Configure a compatible Windows desktop driver to use browser-only mode.')
     runtime = runtime_config()
     driver_env = {'CUA_DRIVER_RS_TELEMETRY_ENABLED': '0'}
-    if calibration:
-        driver_env['PI_CHROME_ORIGIN'] = 'https://chatgpt.com'
-        if os.environ.get('PI_CHROME_WINDOW'):
-            driver_env['PI_CHROME_WINDOW'] = str(int(os.environ['PI_CHROME_WINDOW']))
-    def mcp(command, args, tools):
-        return {'command': command, 'args': args, 'env': driver_env, 'timeout': 45,
+    chrome_env = dict(driver_env)
+    origin = 'https://chatgpt.com' if calibration else os.environ.get('PI_CHROME_ORIGIN')
+    if origin:
+        from chrome_attachment import url
+        address = url(origin)
+        if not address or address[1:] != ('/', '', ''):
+            raise ValueError('PI_CHROME_ORIGIN must identify one website origin.')
+        chrome_env['PI_CHROME_ORIGIN'] = address[0]
+    if window := os.environ.get('PI_CHROME_WINDOW'):
+        if not window.isascii() or not window.isdecimal() or int(window) <= 0:
+            raise ValueError('PI_CHROME_WINDOW must be a positive window ID.')
+        chrome_env['PI_CHROME_WINDOW'] = str(int(window))
+
+    def mcp(command, args, tools, tool_env):
+        return {'command': command, 'args': args, 'env': tool_env, 'timeout': 45,
                 'exposure': 'hidden', 'toolExposure': dict.fromkeys(tools, 'direct')}
-    chrome = mcp(runtime['python'], ['-B', str(HERE / 'chrome_attachment.py'), str(driver)], BROWSER_TOOLS)
+    chrome = mcp(runtime['python'], ['-B', str(HERE / 'chrome_attachment.py'), str(driver)], BROWSER_TOOLS, chrome_env)
     mcp_path = agent_dir / 'mcp.json'
     existing_mcp = json.loads(mcp_path.read_text(encoding='utf-8-sig')) if mcp_path.is_file() and not isolated else {}
     if not isinstance(existing_mcp, dict) or not isinstance(existing_mcp.get('mcpServers', {}), dict):
@@ -162,7 +171,7 @@ def prepare(state, key, browser_only=False, workspace=None, calibration=False, r
     builtins = {}
     if driver.is_file():
         builtins = {'windows': chrome} if browser_only else {
-            'windows': mcp(str(driver), ['mcp'], DESKTOP_TOOLS), 'chrome': chrome}
+            'windows': mcp(str(driver), ['mcp'], DESKTOP_TOOLS, driver_env), 'chrome': chrome}
     config = {**existing_mcp, 'mcpServers': {**existing_mcp.get('mcpServers', {}), **builtins}}
     if config != existing_mcp:
         atomic_json(mcp_path, config)
