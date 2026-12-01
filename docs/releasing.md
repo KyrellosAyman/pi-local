@@ -15,6 +15,7 @@
 | 0.1.8 | Bind completion to a required script and current file revisions, preserve first-plan review under duplicate calls, and recover verified outcomes after RPC restart | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.8) |
 | 0.1.9 | Keep status text visible, scope the optional Chrome adapter, retain explicitly named plan paths, and preserve nested read results during retry guidance | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.9) |
 | 0.1.10 | Validate completed checkpoints before committing a plan update, support explicit same-stage reopening, and render malformed tool arguments safely | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.10) |
+| 0.1.11 | Recover exact source receipt fields from the current request and validate saved workspace JSON structure | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.11) |
 
 ## Update the record and publish
 

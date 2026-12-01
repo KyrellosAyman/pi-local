@@ -3,7 +3,7 @@
 
 **KyrellosAyman**
 
-Technical report • Version 0.1.10 • 30 November 2026
+Technical report • Version 0.1.11 • 1 December 2026
 
 ### Abstract
 
@@ -38,6 +38,8 @@ Recovery reopens the same session and reconciles pending calls against the trans
 The released checkpoint code verifies declared digests at stage closure, recovery, and settlement. It refuses direct writes and edits to completed checkpoint files while their stages remain closed. A changed checkpoint pauses recovery before a provider request. The pinned RPC restart fixture preserved one original prompt and an exact tool result, blocked an edit to a completed artifact, and finished the next output. A separate fixture detected out-of-band drift at settlement. During S01, the model twice retried a plan update that omitted an already completed row. Pi now carries that row and its proof forward. The restart fixture reproduced the failed revision and verified the corrected plan in the GUI and saved checkpoint. Qualification across the full productive continuity run remains open.
 
 During a later Android workload, a script moved a verified manifest. Plan readback then blocked 43 subsequent effects before settlement in Needs review. Pi Local 0.1.10 checks readback before recording the proposed plan and allows an explicit reopen of the affected stage. The visible pinned-RPC fixture reproduced the original stall and then completed both exact fixture outputs with the repair. The unresolved control still settled in Needs review. A separate fix preserves event polling when a tool produces a non-object argument value. [13]
+
+Pi Local 0.1.11 can recover direct source receipts from the current request and check the structure of saved workspace JSON. In a visible science trial Pi retrieved all six exact fetch receipts after compaction, including one HTTP 403 recorded without a response file. The numerical result passed. The complete trial scored 26 of 58 because several file schemas, offline reproduction and the exhibit were incomplete. A local Android trial passed three immediate returns on the active-loans screen while missing its deadline and final verification notes. A separate 61,972-token replay returned the same 619 tokens in all arms. With two, three and two draft tokens, decode reached 22.27, 21.81 and 22.19 tokens/s. The installed two-draft setting remains selected. [14]
 
 ### 2.3 Tool routing, rendering, and media
 
@@ -236,3 +238,5 @@ Pi has demonstrated a standalone local model lifecycle, exact elapsed archive re
 [12] KyrellosAyman. 2026. [v0.1.9 desktop follow-up results and conditions](https://github.com/KyrellosAyman/pi-local/blob/v0.1.9/research/evidence/2026-11-30-desktop-follow-up.md).
 
 [13] KyrellosAyman. 2026. [v0.1.10 checkpoint, rendering, and trial outcomes](https://github.com/KyrellosAyman/pi-local/blob/v0.1.10/research/evidence/2026-11-30-checkpoint-readback.md).
+
+[14] KyrellosAyman. 2026. [v0.1.11 evidence tools and trial outcomes](https://github.com/KyrellosAyman/pi-local/blob/v0.1.11/research/evidence/2026-12-01-evidence-tools.md).

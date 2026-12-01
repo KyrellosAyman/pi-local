@@ -2,7 +2,7 @@
 
 Pi Local is a Windows desktop harness for local model inference, tool use, and resumable jobs. Pi starts its own model service. The default release uses authenticated loopback, local workspace tools, and a checkout-specific state directory. It needs no API account or API key from the user.
 
-[Research paper, v0.1.10](research/pi-local-v0.1.10.pdf) · [Reproduction guide](docs/reproducibility.md) · [Evaluation ledger](research/evidence/2026-11-30-checkpoint-readback.md) · [Releases](https://github.com/KyrellosAyman/pi-local/releases)
+[Research paper, v0.1.11](research/pi-local-v0.1.11.pdf) · [Reproduction guide](docs/reproducibility.md) · [Evaluation ledger](research/evidence/2026-12-01-evidence-tools.md) · [Releases](https://github.com/KyrellosAyman/pi-local/releases)
 
 ## Install on Windows
 
@@ -24,6 +24,8 @@ In Pi, choose a workspace and send a short prompt. By default this release keeps
 When a missing choice materially affects the request, Pi shows three clickable answers, with its recommendation first, and a fourth row for a custom answer. Before starting planned tool work, Pi reviews the initial draft for coverage and adds missing implementation or verification steps.
 
 For checks that must run before a desktop plan step can close, specify a workspace checkpoint and a verifier script. Pi records a passing direct call against the exact files and shows the result in the plan. [Run the verification fixture](docs/reproducibility.md#verify-checkpoints-and-script-receipts)
+
+Ask Pi to validate the structure of a saved workspace JSON file or recover a live-source connector's receipts from the current request. [Evidence tools and fixture](docs/reproducibility.md#verify-workspace-json-and-source-receipts)
 
 For local listening reports, install with `-Audio`. Use **Audio report** to inspect one recording, or ask in Pi chat for listening findings on named recordings in your workspace. [Audio setup and checks](docs/reproducibility.md#verify-local-listening)
 

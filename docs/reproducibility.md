@@ -52,6 +52,7 @@ node .\agent-clients-v8\pi-gui\verify_stall_recovery.mjs
 node .\agent-clients-v8\pi-gui\verify_skill_availability.mjs
 node .\agent-clients-v8\pi-gui\verify-skill-reuse.mjs
 node .\agent-clients-v8\pi-gui\verify-checkpoint-protection.mjs
+node .\agent-clients-v8\pi-gui\verify-evidence-tools.mjs
 & .\.venv\Scripts\python.exe -B .\research\archive-32\grade.py --recorded
 ```
 
@@ -70,6 +71,12 @@ If a completed checkpoint fails readback during a plan update, Pi keeps the last
 For a desktop step that needs an executable check, put the checkpoint path and `verifyWith` script path in the reviewed plan. You can also tell Pi, “In the Pi plan, require the checkpoint proof.json and the verifier script verify.py.” Pi binds that explicitly named pair before plan review and keeps the job open for review if the plan or check is missing. Keep the script inside the workspace and pass the exact checkpoint path as its sole argument in a direct `run_script` call. The script should exit nonzero if its check fails and leave the checkpoint and its files unchanged. Pi binds a successful run to the current job and file revisions, and shows the verification status in the plan. A script run establishes the checks that script performed. Review its assertions against the intended result.
 
 The `verify_stage_receipts.py` fixture submits two first-plan calls in one model response, tests rejected and passing checks, and restarts the pinned RPC before completing the verified step. The `--early-stop` and `--no-plan` cases test a final answer before the planned verifier runs and before the model proposes a plan, respectively.
+
+### Verify workspace JSON and source receipts
+
+Use `check_json_artifact` with a workspace file path and an array of checks. The tool returns its SHA-256, a validity flag, and errors at property and array-index paths. Omit `at` to check the document root. Set `each` to check every member of the array at that path. Object rules can require or restrict keys, array rules can set a required length, and scalar rules check the declared type. Use a regular UTF-8 file of up to 4 MiB. Independently verify the evidence and calculations in the file.
+
+Use `read_source_receipts` after a direct MCP source fetch or a context checkpoint. It reads records bound to earlier direct calls in the current request. It accepts an optional exact URL filter. The connector supplies a JSON object containing `kind` set to `fetch`, `capture_id` as 32 lowercase hexadecimal characters, `request_url`, an ISO timestamp in `accessed_utc` and `http_status`. A saved response adds `sha256`, `bytes`, and a relative `local_path` using forward slashes. A failed response can supply an `error` instead. Pi checks the link to the original call and copies the received fields. The fixture exercises this route, checks the previous-turn boundary, and compares workspace artifact hashes and schema errors without contacting a network source.
 
 ### Compare short and near-limit decode
 
@@ -132,8 +139,8 @@ Install [the paper requirements](../research/requirements.txt) in the same virtu
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install -r .\research\requirements.txt
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.10
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.10 --check
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.11
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.11 --check
 ```
 
-This checkout contains the [editable report](../research/PAPER.md) and the [0.1.10 PDF](../research/pi-local-v0.1.10.pdf). The [release history](releasing.md#release-history) links to the previous papers.
+This checkout contains the [editable report](../research/PAPER.md) and the [0.1.11 PDF](../research/pi-local-v0.1.11.pdf). The [release history](releasing.md#release-history) links to the previous papers.

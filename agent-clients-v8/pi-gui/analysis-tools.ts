@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { Type } from "typebox";
 import { registerAudioFindings } from "./audio-findings.ts";
+import { registerArtifactContract } from "./artifact-contract.ts";
+import { registerSourceReceipts } from "./source-receipts.ts";
 
 const pathArgument = Type.String({ description: "A local path from the message or the selected workspace." });
 const nonnegative = Type.Integer({ minimum: 0 });
@@ -45,6 +47,8 @@ export async function inspect(python, script, mode, input, cwd, signal) {
 }
 
 export default function analysisTools(pi) {
+	registerArtifactContract(pi);
+	registerSourceReceipts(pi);
 	const python = process.env.PI_LOCAL_ANALYSIS_PYTHON;
 	const script = process.env.PI_LOCAL_ANALYSIS_SCRIPT;
 	if (!python || !script) return;
