@@ -3,7 +3,7 @@
 
 **KyrellosAyman**
 
-Technical report • Version 0.1.11 • 1 December 2026
+Technical report • Version 0.1.12 • 1 December 2026
 
 ### Abstract
 
@@ -40,6 +40,8 @@ The released checkpoint code verifies declared digests at stage closure, recover
 During a later Android workload, a script moved a verified manifest. Plan readback then blocked 43 subsequent effects before settlement in Needs review. Pi Local 0.1.10 checks readback before recording the proposed plan and allows an explicit reopen of the affected stage. The visible pinned-RPC fixture reproduced the original stall and then completed both exact fixture outputs with the repair. The unresolved control still settled in Needs review. A separate fix preserves event polling when a tool produces a non-object argument value. [13]
 
 Pi Local 0.1.11 can recover direct source receipts from the current request and check the structure of saved workspace JSON. In a visible science trial Pi retrieved all six exact fetch receipts after compaction, including one HTTP 403 recorded without a response file. The numerical result passed. The complete trial scored 26 of 58 because several file schemas, offline reproduction and the exhibit were incomplete. A local Android trial passed three immediate returns on the active-loans screen while missing its deadline and final verification notes. A separate 61,972-token replay returned the same 619 tokens in all arms. With two, three and two draft tokens, decode reached 22.27, 21.81 and 22.19 tokens/s. The installed two-draft setting remains selected. [14]
+
+Version 0.1.12 can bind a JSON check to the exact lines in a supplied brief that name the artifact and keys. A visible control accepted a file that matched its brief and rejected a nested variant. This follows a science trial in which Pi successfully verified its own incorrect schema. The timed science trial also exposed a same-user process-control gap in the test setup. The operator stopped the trial after its file-lock supervisor exited, one staged copy changed, and all original inputs were reverified. A separate Windows fixture verified restricted access to the dedicated supervisor. [15]
 
 ### 2.3 Tool routing, rendering, and media
 
@@ -187,6 +189,8 @@ Two fresh chats tested real meeting slices and a separate controlled stereo mix.
 
 The private Moonlit Map assembly decoded at 1× for 30 seconds. Frame and audio packet checks could locate specific beak, mouth-cue and sync defects. A local timing method passed three blinded controls on one shot. The full cut still needs a qualified independent perceptual review, followed by the 30-minute production trial. [12]
 
+An optional pinned CPU voice activity model rechecks the trailing edge of a speech estimate. In the controlled stereo retake, Pi reduced the right-channel speech end from 11.52 to 11.04 seconds with the same 20 ordered words. The source end was 11.105 seconds and the frozen tolerance was 250 milliseconds. Both channels passed the transcription and timing limits. The same report identified possible overlap and preserved the silence control. It still missed rain beneath speech. Natural mono overlap and a previously missed word remain open. [15] [16]
+
 The initial Wan2.2 5B shot moved about 209 pixels left and clipped the right edge. A second control used a single upright start image. The car stayed in view and advanced 10.56 pixels right, with a late reversal and shape distortion. Each clip had 121 frames at 640 × 384 and 24 fps. The 5B validator rejected 25-frame source overlap, which preflight now catches before the GPU handoff. The workstation trials used quantized weights and an exclusive handoff. [5]
 
 The 14B start-and-end route rendered 81 progressive frames at 640 × 384 and 16 fps in 1,111.84 seconds and restored the chat model. The upright car advanced 144.07 pixels right and held within 0.33 pixels over the final 12 frames. A single 18.28-pixel jump failed the raw motion grade. Pi reproduced a reviewed motion-compensated correction byte for byte, reducing the largest step to 4.86 pixels. The chat confused the 128 fps intermediate with the eightfold rate multiplier. The wheel surfaces leave rotation unverified.
@@ -240,3 +244,7 @@ Pi has demonstrated a standalone local model lifecycle, exact elapsed archive re
 [13] KyrellosAyman. 2026. [v0.1.10 checkpoint, rendering, and trial outcomes](https://github.com/KyrellosAyman/pi-local/blob/v0.1.10/research/evidence/2026-11-30-checkpoint-readback.md).
 
 [14] KyrellosAyman. 2026. [v0.1.11 evidence tools and trial outcomes](https://github.com/KyrellosAyman/pi-local/blob/v0.1.11/research/evidence/2026-12-01-evidence-tools.md).
+
+[15] KyrellosAyman. 2026. [v0.1.12 source and timing checks](https://github.com/KyrellosAyman/pi-local/blob/v0.1.12/research/evidence/2026-12-01-source-bound-checks.md).
+
+[16] Silero team. [Silero VAD v6.2.1 and its MIT license](https://github.com/snakers4/silero-vad/tree/7e30209a3e901f9842f81b225f3e93d8199902b1).

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from struct import pack
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import wave
 
 from PIL import Image
@@ -47,6 +48,36 @@ def speech_recheck_controls(base):
             and all(item['speech_text'] == 'The bell rings after noon.' and span not in item
                     and item['word_timing_status'] == 'inconsistent_with_decoded_activity'
                     for item in (different, out_of_range)))
+
+
+def voice_tail_controls(base):
+    import numpy as np
+
+    span = 'estimated_word_span_seconds_from_excerpt_start'
+    full = {'speech_text': 'A clear cue.', span: [1.2, 9.2]}
+    pcm = np.zeros(160_000, dtype='<i2')
+    alternate = {'speech_text': 'A clear cue.', 'words_relative_to_excerpt': [
+        {'word': 'A', 'start': 1.2, 'end': 1.5},
+        {'word': 'clear', 'start': 2, 'end': 2.4},
+        {'word': 'cue', 'start': 7.1, 'end': 7.53},
+    ]}
+    with patch('speech_activity.last_voice_activity_end', return_value=7.4), patch.object(
+        tool, 'recognize_speech', return_value=alternate
+    ):
+        corrected = tool.recheck_speech_tail(full, base / 'corrected', pcm, 16000)
+    with patch('speech_activity.last_voice_activity_end', return_value=7.4), patch.object(
+        tool, 'recognize_speech', return_value={**alternate, 'speech_text': 'A changed cue.'}
+    ):
+        disagreement = tool.recheck_speech_tail(full, base / 'different', pcm, 16000)
+    with patch('speech_activity.last_voice_activity_end', side_effect=RuntimeError('Detector unavailable')), patch.object(
+        tool, 'recognize_speech'
+    ) as recognizer:
+        fallback = tool.recheck_speech_tail(full, base / 'fallback', pcm, 16000)
+        recognizer.assert_not_called()
+    return (corrected.get('word_timing_status') == 'reestimated_with_voice_activity'
+            and corrected[span] == [1.2, 7.53] and corrected['speech_text'] == full['speech_text']
+            and corrected['original_word_end_seconds_from_excerpt_start'] == 9.2
+            and disagreement == full and fallback == full)
 
 
 def fixture_checks(base):
@@ -112,6 +143,7 @@ def fixture_checks(base):
                 checks['out_of_range_channel_is_rejected'] = False
 
     checks['word_timing_retains_matching_transcript_and_flags_disagreement'] = speech_recheck_controls(base)
+    checks['voice_activity_recheck_requires_matching_words_and_falls_back'] = voice_tail_controls(base)
     return checks
 
 

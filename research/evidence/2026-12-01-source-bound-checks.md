@@ -1,0 +1,14 @@
+# Source-bound structure and stereo timing checks
+
+1 December 2026 · Pi Local v0.1.12
+
+| Trial | Independent result | Remaining qualification |
+| --- | --- | --- |
+| JSON contract fixture in installed Pi | One user prompt. The checker accepted the exact keys on one supplied brief line and rejected a nested version against the next line. Both receipts matched the exact brief and file digests. Three frozen fixture files were preserved. | The caller chooses structural rules and the cited range. Verify the content and completeness of the rules independently. |
+| Timed science checkpoint | The checker ran on the exact delivered result. Pi's proposed rules described its own nested layout and omitted the real root keys. The new source-bound mode declined the same rules when given the original brief lines. The independent supervisor fixture blocked access changes and termination requests from a same-user child. | The original timed trial ended early when the supervisor exited and one staged input changed. All 44 source originals verified. The whole science task remains open. |
+| Controlled stereo listening | Displayed right-channel end improved from 11.52 s to 11.04 s with all 20 words unchanged, against an 11.105 s source end. Both channels passed the original word-error and 250 ms timing limits. Clean clock and rain candidates and digital silence passed. | Rain beneath speech remained unidentified. Natural mono overlap and noisy word recovery remain open. |
+| Android qualification | One trial completed in 36m 02s with exact APK notes and immediate same-view returns, then failed independent negative, decimal and word entry checks. A later sealed APK passed all ten invalid-entry controls, three valid checkouts, restart, cancel and immediate return counts. Both APKs rebuilt across every unsigned entry. | The later timed attempt reached cutoff with its plan unfinished and no verification notes. Each trial keeps its original grade. |
+
+The stereo chat finished naturally in 835.838 seconds from the original prompt with three frozen WAV files. It delivered one structured report and made 19 model requests that matched native timing. The median decode was 25.01 tokens/s. The final report described the overlap as possible and kept the exact boundaries unresolved.
+
+The timing check keeps the original result when the voice activity model or recognizer fails, the ordered words differ, or the new estimate falls outside the allowed bounds. The portable fixtures use synthetic data to check these branches. The optional detector is installed from an immutable upstream revision with a pinned model and license. [Reproduce the checks](../../docs/reproducibility.md#verify-local-listening) · [Silero VAD source](https://github.com/snakers4/silero-vad/tree/7e30209a3e901f9842f81b225f3e93d8199902b1)

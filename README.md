@@ -2,7 +2,7 @@
 
 Pi Local is a Windows desktop harness for local model inference, tool use, and resumable jobs. Pi starts its own model service. The default release uses authenticated loopback, local workspace tools, and a checkout-specific state directory. It needs no API account or API key from the user.
 
-[Research paper, v0.1.11](research/pi-local-v0.1.11.pdf) · [Reproduction guide](docs/reproducibility.md) · [Evaluation ledger](research/evidence/2026-12-01-evidence-tools.md) · [Releases](https://github.com/KyrellosAyman/pi-local/releases)
+[Research paper, v0.1.12](research/pi-local-v0.1.12.pdf) · [Reproduction guide](docs/reproducibility.md) · [Evaluation ledger](research/evidence/2026-12-01-source-bound-checks.md) · [Releases](https://github.com/KyrellosAyman/pi-local/releases)
 
 ## Install on Windows
 
@@ -25,9 +25,9 @@ When a missing choice materially affects the request, Pi shows three clickable a
 
 For checks that must run before a desktop plan step can close, specify a workspace checkpoint and a verifier script. Pi records a passing direct call against the exact files and shows the result in the plan. [Run the verification fixture](docs/reproducibility.md#verify-checkpoints-and-script-receipts)
 
-Ask Pi to validate the structure of a saved workspace JSON file or recover a live-source connector's receipts from the current request. [Evidence tools and fixture](docs/reproducibility.md#verify-workspace-json-and-source-receipts)
+Ask Pi to validate a saved workspace JSON file against its brief or recover a live-source connector's receipts from the current request. The JSON check can bind the artifact and named keys to exact lines in the brief. [Evidence tools and fixture](docs/reproducibility.md#verify-workspace-json-and-source-receipts)
 
-For local listening reports, install with `-Audio`. Use **Audio report** to inspect one recording, or ask in Pi chat for listening findings on named recordings in your workspace. [Audio setup and checks](docs/reproducibility.md#verify-local-listening)
+For local listening reports, install with `-Audio`. Use **Audio report** to inspect one recording, or ask Pi for findings on named recordings. The optional voice activity model can help correct a late speech-end estimate. [Audio setup and checks](docs/reproducibility.md#verify-local-listening)
 
 For cached downloads, an offline setup path, the original no-MTP profile, native smoke checks, optional media and desktop drivers, and the synthetic benchmark, see the [reproduction guide](docs/reproducibility.md).
 
