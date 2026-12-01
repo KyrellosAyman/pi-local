@@ -76,6 +76,8 @@ The `verify_stage_receipts.py` fixture submits two first-plan calls in one model
 
 Use `check_json_artifact` with a workspace file path and an array of checks. The tool returns its SHA-256, a validity flag, and errors at property and array-index paths. Omit `at` to check the document root. Set `each` to check every member of the array at that path. Object rules can require or restrict keys, array rules can set a required length, and scalar rules check the declared type. Use a regular UTF-8 file of up to 4 MiB. Independently verify the evidence and calculations in the file.
 
+When a supplied brief names the artifact and its keys, add `contractSource` with the brief path, one-based `firstLine` and `lineCount`. The tool checks whether that span names the file and each key specified in the rules. The receipt includes the brief SHA-256 and line range. Specify the intended root type, keys and member shapes in the rules.
+
 Use `read_source_receipts` after a direct MCP source fetch or a context checkpoint. It reads records bound to earlier direct calls in the current request. It accepts an optional exact URL filter. The connector supplies a JSON object containing `kind` set to `fetch`, `capture_id` as 32 lowercase hexadecimal characters, `request_url`, an ISO timestamp in `accessed_utc` and `http_status`. A saved response adds `sha256`, `bytes`, and a relative `local_path` using forward slashes. A failed response can supply an `error` instead. Pi checks the link to the original call and copies the received fields. The fixture exercises this route, checks the previous-turn boundary, and compares workspace artifact hashes and schema errors without contacting a network source.
 
 ### Compare short and near-limit decode
@@ -114,6 +116,7 @@ Place verified audio and video components under `agent-clients-v8/pi-gui/runtime
 - The FFmpeg 9.1 Essentials archive supplies the pinned `ffmpeg.exe` and `ffprobe.exe` in `ffmpeg/`. The reports prior to this installation used the 30 November 2023 build from revision `a30adf9f96`. [FFmpeg 9.1 Windows release](https://github.com/GyanD/codexffmpeg/releases/tag/9.1)
 - From NVIDIA's [NeMo-Speech.cpp v0.3.0 release](https://github.com/NVIDIA/NeMo-Speech.cpp/releases/tag/v0.3.0), download `nemo-speech-0.3.0-windows-x86_64-vulkan.zip`, verify its release SHA-256, and copy the archive's `bin/` contents to `nemo-speech/`. Pi invokes the speech engine on the CPU.
 - Put the pinned [Parakeet Q8 GGUF](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3/blob/541d1f99c6b0c3cd0b11a95167540bb8edefd82b/parakeet-tdt-0.6b-v3.q8_0.gguf) next to these folders. Place `yamnet.onnx` and `yamnet_class_map.csv` from the [pinned YAMNet conversion](https://huggingface.co/audiomagic/yamnet-onnx/tree/f25b741c2f0bdc6d7e6db24b5fddda23347dbafd) in `yamnet/`. The label map's SHA-256 is `cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2`.
+- Place the pinned [Silero VAD ONNX model and MIT license](https://github.com/snakers4/silero-vad/tree/7e30209a3e901f9842f81b225f3e93d8199902b1) in `speech-activity/` as named in the media manifest. On a material discrepancy at the end of a speech estimate, Pi may run recognition on a shorter excerpt. Pi uses the adjusted estimate only if the ordered recognized words still match and the timing falls within the checked window.
 
 For the optional Chrome workflow, open the approved page in the intended Chrome window. Pi checks that the current address and the accessible page document identify the same page before exposing its controls. For a scoped launch, set `PI_CHROME_ORIGIN` to the approved origin, with scheme and optional port, and `PI_CHROME_WINDOW` to the positive decimal window ID. Run `Start Pi.ps1` from the same PowerShell session. These two optional settings constrain the Chrome adapter. Remove the shell variables before a later launch with different scope. The general Windows adapter has its own registration. Ask Pi to read a known control label and compare its result to the control in the approved window. Run `verify_chrome_attachment.py` for local launch, matching-document, foreign-origin and foreign-window controls. If Windows exposes only Chrome’s toolbar, finish your browser work and exit Chrome completely. Start Chrome with `--force-renderer-accessibility=complete` and reopen the approved page. See the [Chromium accessibility documentation](https://chromium.googlesource.com/chromium/src/+/HEAD/tools/accessibility/inspect/).
 
@@ -139,8 +142,8 @@ Install [the paper requirements](../research/requirements.txt) in the same virtu
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install -r .\research\requirements.txt
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.11
-& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.11 --check
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.12
+& .\.venv\Scripts\python.exe -B .\research\render_paper.py 0.1.12 --check
 ```
 
-This checkout contains the [editable report](../research/PAPER.md) and the [0.1.11 PDF](../research/pi-local-v0.1.11.pdf). The [release history](releasing.md#release-history) links to the previous papers.
+This checkout contains the [editable report](../research/PAPER.md) and the [0.1.12 PDF](../research/pi-local-v0.1.12.pdf). The [release history](releasing.md#release-history) links to the previous papers.

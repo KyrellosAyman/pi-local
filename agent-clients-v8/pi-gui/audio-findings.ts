@@ -172,6 +172,7 @@ function renderFindings(evidence) {
 		for (const estimate of isolated.length ? isolated : item.estimatedSpeech) {
 			const timing = estimate.estimatedWordEnvelopeSeconds ? ` Estimated first-to-last word range ${seconds(estimate.estimatedWordEnvelopeSeconds)}.` : "";
 			const note = estimate.wordTimingStatus === "reestimated_on_decoded_activity" ? " Timing re-estimated within the decoded activity window." :
+				estimate.wordTimingStatus === "reestimated_with_voice_activity" ? " Timing re-estimated after an independent voice activity check." :
 				estimate.wordTimingStatus === "inconsistent_with_decoded_activity" ? " Word timing remains unresolved after comparison with decoded activity." : "";
 			const disagreement = estimate.wordRecognitionDisagreement ? " The full and activity-window passes disagree on some words." : "";
 			lines.push(`- ${channelName(estimate.channel)} in ${seconds(estimate.window)}. ${text(estimate.transcript)}${timing}${note}${disagreement}`);

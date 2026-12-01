@@ -19,6 +19,8 @@ try {
 	const input = '[{"item":"River","amount":3}]\n';
 	writeFileSync(join(cwd, "valid.json"), input);
 	writeFileSync(join(cwd, "wrapped.json"), '{"data":[{"item":"River","amount":3}]}');
+	const brief = "Deliver valid.json as an array. Each row has item and amount.\nDeliver wrapped.json as an array of item and amount.\n";
+	writeFileSync(join(cwd, "brief.md"), brief);
 	writeFileSync(join(cwd, "invalid-utf8.json"), Buffer.from([0x7b, 0xff, 0x7d]));
 	const outside = join(scratch, "outside.json");
 	writeFileSync(outside, '{"sample":true}');
@@ -28,7 +30,7 @@ try {
 		{ each: true, shape: { kind: "object", exactKeys: ["item", "amount"] } },
 		{ at: [0, "amount"], shape: { kind: "integer" } },
 	];
-	const inspect = async (path, rules = checks) => (await check.execute("fixture", { path, checks: rules },
+	const inspect = async (path, rules = checks, contractSource) => (await check.execute("fixture", { path, checks: rules, contractSource },
 		undefined, undefined, { cwd })).details;
 	const valid = await inspect("valid.json");
 	assert.equal(valid.valid, true);
@@ -38,6 +40,21 @@ try {
 	assert.equal((await inspect("valid.json", [{ at: ["0"], shape: { kind: "object" } }])).valid, false);
 	await assert.rejects(inspect("../outside.json"), /within the current workspace/);
 	await assert.rejects(inspect("linked.json"), /regular workspace JSON file/);
+	const cited = { path: "brief.md", firstLine: 1, lineCount: 1 };
+	const grounded = await inspect("valid.json", checks, cited);
+	assert.equal(grounded.valid, true);
+	assert.deepEqual(grounded.contractSource, {
+		path: "brief.md", sha256: createHash("sha256").update(brief).digest("hex"), lines: [1, 1],
+	});
+	assert.equal((await inspect("wrapped.json", [{ shape: { kind: "object", requiredKeys: ["data"] } }])).valid, true);
+	const unmentioned = await inspect("wrapped.json", [{ shape: { kind: "object", requiredKeys: ["data"] } }],
+		{ ...cited, firstLine: 2 });
+	assert.equal(unmentioned.valid, false);
+	assert.match(unmentioned.errors[0].issue, /specified keys: data/);
+	assert.match((await inspect("wrapped.json", checks, cited)).errors[0].issue, /do not name this artifact/);
+	await assert.rejects(inspect("valid.json", checks, { ...cited, path: "../outside.json" }), /within the current workspace/);
+	await assert.rejects(inspect("valid.json", checks, { ...cited, path: "valid.json" }), /supplied brief/);
+	await assert.rejects(inspect("valid.json", checks, { ...cited, firstLine: 4 }), /exceed the file/);
 
 	const url = "https://example.invalid/river";
 	const tool = "mcp__research__fetch";

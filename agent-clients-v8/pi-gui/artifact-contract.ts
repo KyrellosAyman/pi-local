@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { Type } from "typebox";
 
 const supportedFileBytes = 4 * 1024 * 1024;
@@ -17,21 +17,26 @@ const rule = Type.Object({
 	each: Type.Optional(Type.Boolean({ description: "Check every member of the array at this path." })),
 	shape,
 });
+const contractSource = Type.Object({
+	path: Type.String({ minLength: 1, description: "The supplied UTF-8 brief that specifies the deliverable." }),
+	firstLine: Type.Integer({ minimum: 1, description: "First line of the contract text, one-based." }),
+	lineCount: Type.Integer({ minimum: 1, maximum: 64, description: "Number of lines containing the named deliverable and keys." }),
+});
 
 function within(root, path) {
 	const suffix = relative(root, path);
 	return suffix !== "" && !isAbsolute(suffix) && suffix !== ".." && !suffix.startsWith(".." + sep);
 }
 
-function readWorkspaceArtifact(workspace, requested) {
+function readWorkspaceArtifact(workspace, requested, label = "JSON file") {
 	const root = realpathSync(workspace);
 	const candidate = resolve(root, requested);
-	if (!within(root, candidate)) throw new Error("Choose a JSON file within the current workspace.");
+	if (!within(root, candidate)) throw new Error("Choose a " + label + " within the current workspace.");
 	const path = realpathSync(candidate);
-	if (!within(root, path)) throw new Error("Choose a JSON file within the current workspace.");
+	if (!within(root, path)) throw new Error("Choose a " + label + " within the current workspace.");
 	const stat = lstatSync(candidate, { bigint: true });
 	if (!stat.isFile() || stat.nlink !== 1n || stat.size > BigInt(supportedFileBytes)) {
-		throw new Error("Choose a regular workspace JSON file no larger than 4 MiB.");
+		throw new Error("Choose a regular workspace " + label + " no larger than 4 MiB.");
 	}
 	const revision = (item) => [item.dev, item.ino, item.size, item.nlink, item.mtimeNs, item.ctimeNs].join(":");
 	const observed = revision(stat);
@@ -83,20 +88,51 @@ function issues(value, expectation) {
 	return messages;
 }
 
-export function checkJsonArtifact(workspace, requested, checks) {
+function includesName(text, name) {
+	const escaped = name.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
+	return new RegExp("(^|[^\\p{L}\\p{N}_-])" + escaped + "($|[^\\p{L}\\p{N}_-])", "u").test(text);
+}
+
+function readContractSource(workspace, artifactPath, request, checks) {
+	const { path, data } = readWorkspaceArtifact(workspace, request.path, "contract source file");
+	if (path.toLowerCase() === artifactPath.toLowerCase()) {
+		throw new Error("Use the supplied brief as the contract source.");
+	}
+	const lines = new TextDecoder("utf-8", { fatal: true }).decode(data).split(/\r?\n/);
+	const end = request.firstLine + request.lineCount - 1;
+	if (end > lines.length) throw new Error("The specified contract lines exceed the file.");
+	const excerpt = lines.slice(request.firstLine - 1, end).join("\n");
+	const names = new Set(checks.flatMap(({ at = [], shape: expected }) =>
+		[...at.filter((part) => typeof part === "string"), ...(expected.exactKeys ?? []), ...(expected.requiredKeys ?? [])]));
+	return {
+		receipt: { path, sha256: createHash("sha256").update(data).digest("hex"), lines: [request.firstLine, end] },
+		namesArtifact: includesName(excerpt, basename(artifactPath)),
+		unmentioned: [...names].filter((name) => !includesName(excerpt, name)),
+	};
+}
+
+export function checkJsonArtifact(workspace, requested, checks, contract) {
 	const { path, data } = readWorkspaceArtifact(workspace, requested);
 	const result = { path, sha256: createHash("sha256").update(data).digest("hex"),
 		valid: false, checks: checks.length, errorCount: 0, errors: [] };
-	let document;
-	try {
-		document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
-	} catch {
-		return { ...result, errorCount: 1, errors: [{ at: [], issue: "The file is not valid UTF-8 JSON." }] };
-	}
 	const add = (at, issue) => {
 		result.errorCount += 1;
 		if (result.errors.length < errorLimit) result.errors.push({ at, issue });
 	};
+	if (contract) {
+		const evidence = readContractSource(workspace, path, contract, checks);
+		result.contractSource = evidence.receipt;
+		if (!evidence.namesArtifact) add([], "The cited contract lines do not name this artifact.");
+		if (evidence.unmentioned.length) add([], "The cited contract lines do not name " + evidence.unmentioned.length +
+			" specified keys: " + evidence.unmentioned.slice(0, errorLimit).join(", "));
+	}
+	let document;
+	try {
+		document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+	} catch {
+		add([], "The file is not valid UTF-8 JSON.");
+		return result;
+	}
 	for (const check of checks) {
 		const { at = [], each, shape: expected } = check;
 		let value = document;
@@ -124,13 +160,14 @@ export function registerArtifactContract(pi) {
 	pi.registerTool({
 		name: "check_json_artifact",
 		label: "Check JSON deliverable",
-		description: "Read and validate the exact structure of a saved workspace JSON deliverable against requirements from the brief. Check the root, exact object keys, array lengths and each row separately. Returns the file hash and shape errors. The checks do not verify source claims or facts.",
+		description: "Validate the structure of a saved workspace JSON deliverable. Derive rules from the original brief. With contractSource, Pi also checks that the cited lines actually name this artifact and the specified keys. Returns hashes and errors. Validate source claims and facts separately.",
 		parameters: Type.Object({
 			path: Type.String({ minLength: 1, description: "A path to the saved JSON file within the workspace." }),
 			checks: Type.Array(rule, { minItems: 1, maxItems: 32 }),
+			contractSource: Type.Optional(contractSource),
 		}),
-		async execute(_id, { path, checks }, _signal, _onUpdate, context) {
-			const result = checkJsonArtifact(context.cwd, path, checks);
+		async execute(_id, { path, checks, contractSource }, _signal, _onUpdate, context) {
+			const result = checkJsonArtifact(context.cwd, path, checks, contractSource);
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});

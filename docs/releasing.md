@@ -16,6 +16,7 @@
 | 0.1.9 | Keep status text visible, scope the optional Chrome adapter, retain explicitly named plan paths, and preserve nested read results during retry guidance | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.9) |
 | 0.1.10 | Validate completed checkpoints before committing a plan update, support explicit same-stage reopening, and render malformed tool arguments safely | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.10) |
 | 0.1.11 | Recover exact source receipt fields from the current request and validate saved workspace JSON structure | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.11) |
+| 0.1.12 | Bind JSON checks to brief lines, recheck trailing speech timing, and pin the patched Windows process-launch dependency | [Research release](https://github.com/KyrellosAyman/pi-local/releases/tag/v0.1.12) |
 
 ## Update the record and publish
 

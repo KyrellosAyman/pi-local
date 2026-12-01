@@ -241,6 +241,38 @@ def transcript_words(text):
     return re.findall(r"\w+(?:'\w+)*", text.casefold().replace('’', "'"))
 
 
+def recheck_speech_tail(result, output, samples, rate):
+    from speech_activity import last_voice_activity_end
+
+    span_key = 'estimated_word_span_seconds_from_excerpt_start'
+    span = result[span_key]
+    # Prefer the full recording unless a padded activity estimate gives a materially earlier end.
+    if span[1] - span[0] < 1 or span[1] < .45:
+        return result
+    try:
+        voice_end = last_voice_activity_end(samples, rate)
+        if voice_end is None or voice_end < span[0] or span[1] - voice_end < .45:
+            return result
+        end_sample = round((voice_end + .25) * rate)
+        if end_sample >= len(samples):
+            return result
+        limited = output.with_name(output.name + '-voice-tail.wav')
+        write_mono_pcm(limited, samples[:end_sample], rate)
+        retried = recognize_speech(limited, output.with_name(output.name + '-voice-tail'))
+    except (ImportError, OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired):
+        return result
+    words = retried.get('words_relative_to_excerpt', [])
+    adjusted = word_span(words)
+    original_words = transcript_words(result['speech_text'])
+    if (not adjusted or not original_words or transcript_words(retried['speech_text']) != original_words or
+            abs(adjusted[0] - span[0]) > .125 or not voice_end - .2 <= adjusted[1] <= end_sample / rate + .1 or
+            adjusted[1] >= span[1]):
+        return result
+    return {**result, span_key: adjusted, 'word_timing_status': 'reestimated_with_voice_activity',
+            'words_relative_to_excerpt': words, 'voice_activity_tail_seconds_from_excerpt_start': voice_end,
+            'original_word_end_seconds_from_excerpt_start': span[1]}
+
+
 def speech_estimate(excerpt, output, samples, rate):
     result = recognize_speech(excerpt, output)
     span_key = 'estimated_word_span_seconds_from_excerpt_start'
@@ -256,7 +288,7 @@ def speech_estimate(excerpt, output, samples, rate):
         return first/rate - tolerance <= estimate[0] and estimate[1] <= end/rate + tolerance
 
     if fits(span):
-        return {**result, span_key: span}
+        return recheck_speech_tail({**result, span_key: span}, output, samples, rate)
     if end - first < len(samples):
         recheck = output.with_name(output.name + '-activity.wav')
         try:
@@ -442,6 +474,8 @@ def audio_excerpt(path, start=0, duration=30, transcribe=True, channel=None):
                            'for recording time. A span can contain silent intervals and does not measure speech. '
                            'Word times estimate speech timing. If materially outside decoded activity, Pi rechecks the '
                            'timing in the active window and retains it only when the recognized text still matches. '
+                           'An optional independent voice activity check can retest a long trailing word estimate. '
+                           'The reported estimate uses the retest when the ordered recognized words match exactly. '
                            'An inconsistent word-time result does not support timing or overlap. '
                            'Peak, RMS and stereo-difference values in dBFS are relative to digital full scale. '
                            'Use the relative-to-loudest-channel dB fields when comparing peaks or RMS. '

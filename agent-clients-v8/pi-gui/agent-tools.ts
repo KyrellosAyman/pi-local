@@ -108,6 +108,8 @@ export default function agentTools(pi) {
 				"For a signed-in or interactive website in Chrome, start with get_chrome_state and use chrome_action on its verified controls. " +
 				"When the user names a registered tool, try it for the matching work before searching source files or switching to shell commands. " +
 				`PowerShell commands without a timeout stop after ${POWERSHELL_TIMEOUT_SECONDS} seconds. Use workspace jobs for long scripts. ` +
+				"Preserve supplied inputs and process ownership. If an input is read-only or locked, work on the requested output copy. " +
+				"Keep supervisor and unrelated processes running. Stop only an exact process started by Pi for this job or explicitly named in the user's authorization. " +
 				"If a check repeats without new evidence, change the method or use an independent reference. " +
 				"If new information changes the work, revise the plan and briefly explain why. Mark a step complete only after verifying it.",
 		};

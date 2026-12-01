@@ -135,6 +135,8 @@ def format_audio_evidence(filename, result):
         status = estimate.get('word_timing_status')
         if status == 'reestimated_on_decoded_activity':
             lines.append('    Timing re-estimated within the decoded activity window.')
+        elif status == 'reestimated_with_voice_activity':
+            lines.append('    Timing re-estimated after an independent voice activity check.')
         elif status == 'inconsistent_with_decoded_activity':
             lines.append('    Word timing remains unresolved after comparison with decoded activity.')
         if estimate.get('word_recognition_disagreement'):

@@ -78,7 +78,8 @@ def install_zip(archive, destination):
 def install_audio(cache, runtime, pins, download):
     archives = {"ffmpeg": pins["ffmpeg"], "nemo-speech": pins["native_bin"]}
     models = {"parakeet-tdt-0.6b-v3.q8_0.gguf": pins["model"],
-              **{f"yamnet/{name}": digest for name, digest in pins["yamnet"].items()}}
+              **{f"yamnet/{name}": digest for name, digest in pins["yamnet"].items()},
+              **{f"speech-activity/{name}": digest for name, digest in pins.get("speech_activity", {}).items()}}
     expected = models | {f"{folder}/{name}": digest for folder, files in archives.items()
                          for name, digest in files.items()}
     missing = set()

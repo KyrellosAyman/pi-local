@@ -88,6 +88,8 @@ class AssetTests(unittest.TestCase):
                 "native_bin": {"nemo-speech.exe": sha256(b"speech").hexdigest()},
                 "model": sha256(b"model").hexdigest(),
                 "yamnet": {"yamnet.onnx": sha256(b"classifier").hexdigest()},
+                "speech_activity": {"silero_vad.onnx": sha256(b"voice detector").hexdigest(),
+                                    "LICENSE": sha256(b"detector license").hexdigest()},
                 "legacy_ffmpeg": {"ffmpeg/ffmpeg.exe": sha256(previous).hexdigest()},
                 "downloads": {},
             }
@@ -97,10 +99,12 @@ class AssetTests(unittest.TestCase):
                     package.writestr(f"bin/{executable}", data)
                 fixture["downloads"][name] = {"file": archive.name, "bytes": archive.stat().st_size,
                                                "sha256": digest(archive), "bin": "bin"}
-            for name, data in ((model, b"model"), ("yamnet/yamnet.onnx", b"classifier")):
+            for name, data in ((model, b"model"), ("yamnet/yamnet.onnx", b"classifier"),
+                               ("speech-activity/silero_vad.onnx", b"voice detector"),
+                               ("speech-activity/LICENSE", b"detector license")):
                 source = root / Path(name).name
                 fixture["downloads"][name] = {"file": source.name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
-                if name == model:
+                if name != "yamnet/yamnet.onnx":
                     source.write_bytes(data)
             old = runtime / "ffmpeg/ffmpeg.exe"
             old.parent.mkdir(parents=True)
@@ -114,6 +118,8 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(old.read_bytes(), ffmpeg)
             self.assertEqual((runtime / "nemo-speech/nemo-speech.exe").read_bytes(), b"speech")
             self.assertEqual((runtime / model).read_bytes(), b"model")
+            self.assertEqual((runtime / "speech-activity/silero_vad.onnx").read_bytes(), b"voice detector")
+            self.assertEqual((runtime / "speech-activity/LICENSE").read_bytes(), b"detector license")
             install_audio(root / "absent-cache", runtime, fixture, False)
             old.write_bytes(b"tampered")
             with self.assertRaisesRegex(ValueError, "does not match its pin"):
